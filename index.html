@@ -3,76 +3,41 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<meta name="theme-color" content="#10070c">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10040b">
 <title>Для тебя, Катюш ❤️</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;overflow:hidden;background:#10070c;
- color:#fff;font-family:Georgia,serif;
-}
-canvas{display:block}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10040b;color:white;font-family:Georgia,serif}
 #scene{position:fixed;inset:0}
-.vignette{
- position:fixed;inset:0;pointer-events:none;
- background:radial-gradient(ellipse,transparent 25%,#10050be0 100%);
-}
-.ui{
- position:fixed;inset:0;display:flex;
- flex-direction:column;align-items:center;
- justify-content:space-between;
- padding:12vh 22px 8vh;
- pointer-events:none;text-align:center;
-}
-h1{
- font-size:clamp(25px,7vw,39px);
- font-weight:normal;letter-spacing:3px;
- color:#ffe0e4;text-shadow:0 0 22px #ff174d;
- margin:0;
-}
-.subtitle{
- color:#d99aa8;font-size:15px;
- letter-spacing:2px;margin-top:12px;
-}
-.bottom{pointer-events:auto}
-.message{
- max-width:340px;line-height:1.6;
- font-size:19px;color:#ffe1e6;
- text-shadow:0 0 15px #e51d4c;
- margin-bottom:22px;
-}
-button{
- border:1px solid #e85a79;
- background:linear-gradient(135deg,#7c102c,#d52b50);
- color:white;padding:15px 28px;
- border-radius:40px;font-size:15px;
- letter-spacing:1px;cursor:pointer;
- box-shadow:0 0 25px #c51b4960;
-}
-button:active{transform:scale(.96)}
-.hint{font-size:12px;color:#b98491;margin-top:15px}
+canvas{display:block}
+.shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,transparent 25%,#10040b99 75%,#080207 100%)}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8vh 20px 5vh;text-align:center;pointer-events:none}
+h1{font-size:clamp(27px,7vw,39px);font-weight:normal;letter-spacing:2px;color:#ffe0e8;text-shadow:0 0 22px #ff174d;margin:0}
+.sub{font-size:13px;letter-spacing:2px;color:#dba0ae;margin-top:12px}
+.bottom{pointer-events:auto;max-width:390px;width:100%}
+.message{font-size:clamp(17px,4.7vw,21px);line-height:1.55;color:#ffe3e9;text-shadow:0 0 16px #f32858;margin-bottom:20px}
+button{border:1px solid #ff8ca9;background:linear-gradient(120deg,#8b1038,#f02b70);color:white;padding:16px 27px;border-radius:45px;font-size:15px;letter-spacing:1px;box-shadow:0 0 28px #ed286d77;cursor:pointer}
+button:active{transform:scale(.97)}
+.hint{font-size:13px;color:#dba3b1;margin-top:15px}
 </style>
 </head>
 <body>
 <div id="scene"></div>
-<div class="vignette"></div>
+<div class="shade"></div>
 <div class="ui">
  <div>
   <h1>Для тебя, Катюш</h1>
-  <div class="subtitle">Маленькое чудо из частиц чувств</div>
+  <div class="sub">Маленькое чудо из частиц чувств</div>
  </div>
  <div class="bottom">
-  <div class="message" id="message">
-   Катюш, эта роза была создана из всех частиц моих чувств к тебе!
-  </div>
+  <div class="message">Катюш, эта роза была создана из всех частиц моих чувств к тебе!</div>
   <button id="action">РАССЫПАТЬ РОЗУ ✨</button>
   <div class="hint">С любовью ❤️</div>
  </div>
 </div>
-
 <script>
 if(window.Telegram?.WebApp){
  Telegram.WebApp.ready();
@@ -80,167 +45,196 @@ if(window.Telegram?.WebApp){
 }
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x10070c);
+scene.background=new THREE.Color(0x10040b);
 
-const camera=new THREE.PerspectiveCamera(
- 45,innerWidth/innerHeight,.1,100
-);
-camera.position.set(0,0,9);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);
+camera.position.set(0,0,10.8);
 
-const renderer=new THREE.WebGLRenderer({
- antialias:true,alpha:false
-});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;
 document.getElementById("scene").appendChild(renderer.domElement);
 
-const count=18000;
-const targets=new Float32Array(count*3);
-const positions=new Float32Array(count*3);
-const colors=new Float32Array(count*3);
-const randomStarts=new Float32Array(count*3);
+const group=new THREE.Group();
+scene.add(group);
 
-function rand(a,b){return a+Math.random()*(b-a)}
+const points=[];
+const palette=[
+ [1,.025,.13],
+ [1,.075,.22],
+ [.78,.008,.075],
+ [.95,.16,.29],
+ [.52,.004,.045]
+];
 
-// Формируем лепестки из тысяч точек
-let index=0;
-function addPoint(x,y,z,r,g,b){
- if(index>=count)return;
- targets[index*3]=x;
- targets[index*3+1]=y;
- targets[index*3+2]=z;
- colors[index*3]=r;
- colors[index*3+1]=g;
- colors[index*3+2]=b;
- index++;
+function addPoint(x,y,z,color){
+ points.push(x,y,z,color[0],color[1],color[2]);
 }
 
-// Лепестки розы
-for(let layer=0;layer<7;layer++){
- const petals=5+layer*2;
- const radius=.13+layer*.115;
- const size=.32+layer*.055;
-
- for(let p=0;p<petals;p++){
-  const angle=p/petals*Math.PI*2+layer*.37;
-  const samples=Math.floor((count*.78)/(7*petals));
-
-  for(let j=0;j<samples;j++){
-   const u=rand(-1,1);
-   const v=Math.random();
-   const width=Math.sin(v*Math.PI*.85)*size;
-   const side=u*width;
-   const depth=v*.62;
-   const bend=(1-u*u)*.17;
-   const rr=radius+depth+bend;
-
-   const x=Math.cos(angle)*rr-Math.sin(angle)*side;
-   const y=Math.sin(angle)*rr+Math.cos(angle)*side;
-   const z=.2+Math.sin(v*Math.PI)*.24
-          -u*u*.12+layer*.025;
-
-   const red=rand(.65,1);
-   addPoint(x,y,z,red*.95,rand(.015,.12),rand(.06,.22));
+function petal(layer,number,angle,length,width,baseRadius){
+ for(let j=0;j<number;j++){
+  const a=angle+j*Math.PI*2/number+(Math.random()-.5)*.12;
+  const samples=Math.floor(3500/number);
+  for(let k=0;k<samples;k++){
+   const u=.025+Math.random()*.95;
+   const v=(Math.random()*2-1);
+   const edge=Math.pow(Math.sin(Math.PI*u),.7);
+   const side=v*width*edge;
+   const r=baseRadius+u*length;
+   const curl=Math.pow(Math.abs(v),2)*.17*edge;
+   const z=layer+Math.sin(u*Math.PI)*.17+curl;
+   const x=Math.cos(a)*r-Math.sin(a)*side;
+   const y=Math.sin(a)*r+Math.cos(a)*side;
+   const variation=Math.random();
+   const c=palette[variation<.38?0:variation<.65?1:variation<.83?2:3];
+   const shade=.72+Math.random()*.38;
+   addPoint(x,y,z,[c[0]*shade,c[1]*shade,c[2]*shade]);
   }
  }
 }
 
-// Сердцевина розы
-for(let j=0;j<1600;j++){
+// Внешний круг крупных раскрытых лепестков
+petal(-.05,12,0,1.12,.39,.12);
+
+// Второй слой лепестков
+petal(.035,10,.17, .88,.32,.10);
+
+// Средние лепестки
+petal(.15,8,.35,.64,.255,.075);
+
+// Внутренние закрученные лепестки
+petal(.27,7,.2,.43,.19,.045);
+
+// Сердцевина
+for(let i=0;i<1300;i++){
  const a=Math.random()*Math.PI*2;
- const r=Math.sqrt(Math.random())*.3;
- addPoint(
-  Math.cos(a)*r,Math.sin(a)*r,
-  .35+rand(-.1,.1),
-  1,rand(.03,.18),rand(.1,.3)
- );
+ const r=Math.random()*.20;
+ const z=.38+Math.random()*.16;
+ const c=palette[Math.floor(Math.random()*palette.length)];
+ addPoint(Math.cos(a)*r,Math.sin(a)*r,z,c);
 }
 
-// Стебель и листья
-for(let j=0;j<1000;j++){
+// Стебель
+for(let i=0;i<1500;i++){
  const t=Math.random();
- const y=-.2-t*2.7;
- const x=Math.sin(t*2)*.08;
- addPoint(x+rand(-.035,.035),y,.0+rand(-.03,.03),
-  rand(.04,.18),rand(.35,.65),rand(.08,.22));
+ const y=-.12-t*2.7;
+ const x=-.04+Math.sin(t*2.4)*.10;
+ const c=[.08+Math.random()*.08,.37+Math.random()*.22,.08+Math.random()*.08];
+ addPoint(x+(Math.random()-.5)*.055,y+(Math.random()-.5)*.035,(Math.random()-.5)*.07,c);
 }
 
-// Листья
-for(let side of [-1,1]){
- for(let j=0;j<450;j++){
-  const t=Math.random();
-  const x=side*(.08+t*.95);
-  const y=-.8-t*.65;
-  const z=.02+Math.sin(t*Math.PI)*.12;
-  addPoint(x,y,z,.08,.42+Math.random()*.3,.12);
+// Два листа с выраженной формой
+function leaf(side){
+ for(let i=0;i<1100;i++){
+  const u=Math.random();
+  const v=Math.random()*2-1;
+  const edge=Math.sin(Math.PI*u);
+  const x=side*(.10+u*.88);
+  const y=-1.05-u*.55+v*edge*.20;
+  const z=.03+edge*.09+Math.abs(v)*.025;
+  addPoint(x,y,z,[.035,.25+Math.random()*.24,.045]);
  }
+}
+leaf(-1);
+leaf(1);
+
+// Превращаем точки в Three.js geometry
+const count=points.length/6;
+const targets=new Float32Array(count*3);
+const colors=new Float32Array(count*3);
+const positions=new Float32Array(count*3);
+const scattered=new Float32Array(count*3);
+
+for(let i=0;i<count;i++){
+ const k=i*6,p=i*3;
+ targets[p]=points[k];
+ targets[p+1]=points[k+1];
+ targets[p+2]=points[k+2];
+ colors[p]=points[k+3];
+ colors[p+1]=points[k+4];
+ colors[p+2]=points[k+5];
+
+ scattered[p]=(Math.random()-.5)*9;
+ scattered[p+1]=(Math.random()-.5)*9;
+ scattered[p+2]=(Math.random()-.5)*5;
+ positions[p]=scattered[p];
+ positions[p+1]=scattered[p+1];
+ positions[p+2]=scattered[p+2];
 }
 
 const geometry=new THREE.BufferGeometry();
-geometry.setAttribute("position",
- new THREE.BufferAttribute(positions,3));
-geometry.setAttribute("color",
- new THREE.BufferAttribute(colors,3));
+geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
 
 const material=new THREE.PointsMaterial({
- size:.035,vertexColors:true,
- transparent:true,opacity:.95,
+ size:.024,
+ vertexColors:true,
+ transparent:true,
+ opacity:.95,
  blending:THREE.AdditiveBlending,
  depthWrite:false
 });
+
 const rose=new THREE.Points(geometry,material);
-scene.add(rose);
+group.add(rose);
 
-// Случайное начальное положение частиц
-for(let i=0;i<count;i++){
- randomStarts[i*3]=rand(-6,6);
- randomStarts[i*3+1]=rand(-6,6);
- randomStarts[i*3+2]=rand(-3,3);
- positions[i*3]=randomStarts[i*3];
- positions[i*3+1]=randomStarts[i*3+1];
- positions[i*3+2]=randomStarts[i*3+2];
+// Дополнительные фоновые искры
+const starCount=750;
+const starPos=new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+ starPos[i*3]=(Math.random()-.5)*9;
+ starPos[i*3+1]=(Math.random()-.5)*10;
+ starPos[i*3+2]=-1-Math.random()*3;
 }
-
-geometry.attributes.position.needsUpdate=true;
+const starGeo=new THREE.BufferGeometry();
+starGeo.setAttribute("position",new THREE.BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({
+ color:0xff315f,size:.018,transparent:true,opacity:.7,
+ blending:THREE.AdditiveBlending
+}));
+scene.add(stars);
 
 let assembled=true;
-let progress=0;
-let last=0;
+let progress=1;
+let lastTime=0;
 
 function animate(time){
  requestAnimationFrame(animate);
  const t=time*.001;
- progress+=((assembled?1:0)-progress)*.018;
+ const dt=Math.min((time-lastTime)/16.67,2);
+ lastTime=time;
+
+ progress+=( (assembled?1:0)-progress)*.045*dt;
+ const ease=progress*progress*(3-2*progress);
 
  for(let i=0;i<count;i++){
-  const k=i*3;
-  const wave=Math.sin(t*1.5+i*.03)*.009;
-  const tx=assembled?targets[k]:randomStarts[k];
-  const ty=assembled?targets[k+1]:randomStarts[k+1];
-  const tz=assembled?targets[k+2]:randomStarts[k+2];
-
-  positions[k]+=(tx-positions[k])*.035+wave;
-  positions[k+1]+=(ty-positions[k+1])*.035;
-  positions[k+2]+=(tz-positions[k+2])*.035;
+  const p=i*3;
+  const tx=scattered[p]+(targets[p]-scattered[p])*ease;
+  const ty=scattered[p+1]+(targets[p+1]-scattered[p+1])*ease;
+  const tz=scattered[p+2]+(targets[p+2]-scattered[p+2])*ease;
+  positions[p]+=(tx-positions[p])*.12;
+  positions[p+1]+=(ty-positions[p+1])*.12;
+  positions[p+2]+=(tz-positions[p+2])*.12;
  }
-
  geometry.attributes.position.needsUpdate=true;
- rose.rotation.y=Math.sin(t*.35)*.24;
- rose.rotation.z=Math.sin(t*.2)*.035;
- rose.position.y=Math.sin(t*.8)*.07;
- material.opacity=.65+Math.sin(t*2)*.12;
 
- camera.position.x=Math.sin(t*.2)*.12;
- camera.lookAt(0,-.25,0);
+ group.rotation.y=Math.sin(t*.28)*.18;
+ group.rotation.x=Math.sin(t*.2)*.035;
+ group.position.y=Math.sin(t*.7)*.035;
+ material.opacity=.82+Math.sin(t*2)*.12;
+ stars.rotation.z=t*.008;
+
+ camera.lookAt(0,-.18,0);
  renderer.render(scene,camera);
 }
-animate(0);
+requestAnimationFrame(animate);
 
-document.getElementById("action").onclick=()=>{
+document.getElementById("action").addEventListener("click",()=>{
  assembled=!assembled;
  document.getElementById("action").textContent=
-  assembled?"РАССЫПАТЬ РОЗУ ✨":"СОБРАТЬ РОЗУ 🌹";
-};
+ assembled?"РАССЫПАТЬ РОЗУ ✨":"СОБРАТЬ РОЗУ 🌹";
+});
 
 addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;
